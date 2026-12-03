@@ -1,0 +1,11 @@
+{
+  "appId": "com.domain.aplikasisaya",
+  "appName": "Aplikasi Saya",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": true
+  }
+}

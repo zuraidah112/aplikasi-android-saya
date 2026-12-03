@@ -1,0 +1,17 @@
+{
+  "name": "aplikasi-saya",
+  "version": "1.0.0",
+  "description": "Aplikasi Saya Android Application",
+  "main": "index.js",
+  "scripts": {
+    "build:android": "npx cap sync android && cd android && ./gradlew assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.0.0",
+    "@capacitor/core": "^6.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.0.0",
+    "@capacitor/assets": "^3.0.5"
+  }
+}
