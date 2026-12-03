@@ -1,0 +1,1749 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>GPS Radio Tuner Online - Nusantara & Regional</title>
+    <style>
+        /* ==========================================================================
+           1. CSS VARIABLES & RESET (DESAIN KLASIK-MODERN HI-FI TUNER)
+           ========================================================================== */
+        :root {
+            --bg-body: #0f1115;
+            --chassis-bg: linear-gradient(145deg, #232730, #16181e);
+            --chassis-border: #343a46;
+            --lcd-bg: #18231c;
+            --lcd-glow: rgba(52, 211, 153, 0.25);
+            --lcd-text: #34d399;
+            --lcd-dim: #1d4d3b;
+            --lcd-amber: #fbbf24;
+            --lcd-red: #f87171;
+            --accent-primary: #10b981;
+            --accent-hover: #059669;
+            --dial-needle: #ef4444;
+            --text-main: #f3f4f6;
+            --text-muted: #9ca3af;
+            --btn-bg: #2a2f3a;
+            --btn-active: #374151;
+            --radius-lg: 18px;
+            --radius-md: 12px;
+            --radius-sm: 8px;
+            --font-mono: 'Courier New', Courier, monospace;
+            --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            font-family: var(--font-sans);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 12px;
+            overflow-x: hidden;
+        }
+
+        /* ==========================================================================
+           2. MAIN CHASSIS / RADIO HEAD UNIT
+           ========================================================================== */
+        .tuner-chassis {
+            width: 100%;
+            max-width: 520px;
+            background: var(--chassis-bg);
+            border: 2px solid var(--chassis-border);
+            border-radius: var(--radius-lg);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7), inset 0 1px 1px rgba(255, 255, 255, 0.08);
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        /* Header Brand & GPS Quick Action */
+        .tuner-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+            padding-bottom: 10px;
+        }
+
+        .brand-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .brand-badge {
+            background: var(--accent-primary);
+            color: #06281e;
+            font-weight: 800;
+            font-size: 11px;
+            padding: 2px 6px;
+            border-radius: 4px;
+            letter-spacing: 0.5px;
+        }
+
+        .brand-name {
+            font-size: 15px;
+            font-weight: 700;
+            letter-spacing: 0.8px;
+            color: #e5e7eb;
+        }
+
+        .btn-gps {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: #fff;
+            border: none;
+            border-radius: 20px;
+            padding: 7px 12px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+            transition: transform 0.15s, opacity 0.15s;
+        }
+
+        .btn-gps:active {
+            transform: scale(0.96);
+        }
+
+        .btn-gps.loading svg {
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Location Selector Bar */
+        .location-bar {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.25);
+            padding: 8px 10px;
+            border-radius: var(--radius-md);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .location-info {
+            flex: 1;
+            font-size: 12px;
+            color: var(--text-muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .location-info strong {
+            color: var(--text-main);
+        }
+
+        .city-select {
+            background: #1f242d;
+            color: #f3f4f6;
+            border: 1px solid #374151;
+            border-radius: var(--radius-sm);
+            padding: 6px 8px;
+            font-size: 12px;
+            max-width: 165px;
+            outline: none;
+        }
+
+        /* ==========================================================================
+           3. DIGITAL LCD DISPLAY SCREEN
+           ========================================================================== */
+        .lcd-screen {
+            background: var(--lcd-bg);
+            border: 3px solid #0b0e11;
+            border-radius: var(--radius-md);
+            padding: 14px;
+            position: relative;
+            box-shadow: inset 0 4px 18px rgba(0, 0, 0, 0.85), 0 0 15px var(--lcd-glow);
+            overflow: hidden;
+        }
+
+        /* Subtle LCD scanline grid texture */
+        .lcd-screen::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background-image: radial-gradient(rgba(52, 211, 153, 0.06) 1px, transparent 0);
+            background-size: 4px 4px;
+            pointer-events: none;
+        }
+
+        .lcd-top-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-family: var(--font-mono);
+            font-size: 11px;
+            margin-bottom: 8px;
+        }
+
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 2px 7px;
+            border-radius: 4px;
+            background: rgba(0, 0, 0, 0.35);
+            font-weight: bold;
+            letter-spacing: 0.5px;
+        }
+
+        .status-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--lcd-dim);
+        }
+
+        .status-live .status-dot {
+            background: var(--lcd-text);
+            box-shadow: 0 0 8px var(--lcd-text);
+            animation: pulse 1.2s infinite;
+        }
+
+        .status-buffering .status-dot {
+            background: var(--lcd-amber);
+            box-shadow: 0 0 8px var(--lcd-amber);
+        }
+
+        .status-error .status-dot {
+            background: var(--lcd-red);
+            box-shadow: 0 0 8px var(--lcd-red);
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.35; }
+        }
+
+        .lcd-badges {
+            display: flex;
+            gap: 6px;
+            color: var(--lcd-text);
+        }
+
+        .lcd-badge-item {
+            border: 1px solid var(--lcd-dim);
+            padding: 1px 5px;
+            border-radius: 3px;
+            font-size: 10px;
+        }
+
+        .lcd-badge-item.active {
+            border-color: var(--lcd-text);
+            background: rgba(52, 211, 153, 0.15);
+        }
+
+        /* Main Frequency & Equalizer Row */
+        .lcd-main-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            margin: 6px 0;
+        }
+
+        .freq-display {
+            display: flex;
+            align-items: baseline;
+            gap: 6px;
+        }
+
+        .freq-number {
+            font-family: var(--font-mono);
+            font-size: 42px;
+            font-weight: 800;
+            line-height: 1;
+            color: var(--lcd-text);
+            text-shadow: 0 0 12px rgba(52, 211, 153, 0.55);
+            letter-spacing: -1px;
+        }
+
+        .freq-unit {
+            font-family: var(--font-mono);
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--lcd-text);
+            opacity: 0.85;
+        }
+
+        /* Animated Equalizer Bars */
+        .equalizer {
+            display: flex;
+            align-items: flex-end;
+            gap: 3px;
+            height: 32px;
+            padding-bottom: 4px;
+        }
+
+        .eq-bar {
+            width: 4px;
+            height: 4px;
+            background: var(--lcd-text);
+            border-radius: 2px;
+            transition: height 0.15s ease;
+            box-shadow: 0 0 6px rgba(52, 211, 153, 0.5);
+        }
+
+        .equalizer.playing .eq-bar:nth-child(1) { animation: eqAnim 0.55s infinite alternate; }
+        .equalizer.playing .eq-bar:nth-child(2) { animation: eqAnim 0.40s infinite alternate 0.1s; }
+        .equalizer.playing .eq-bar:nth-child(3) { animation: eqAnim 0.65s infinite alternate 0.2s; }
+        .equalizer.playing .eq-bar:nth-child(4) { animation: eqAnim 0.35s infinite alternate 0.05s; }
+        .equalizer.playing .eq-bar:nth-child(5) { animation: eqAnim 0.50s infinite alternate 0.15s; }
+        .equalizer.playing .eq-bar:nth-child(6) { animation: eqAnim 0.45s infinite alternate 0.25s; }
+
+        @keyframes eqAnim {
+            0% { height: 4px; }
+            100% { height: 28px; }
+        }
+
+        /* Station Info inside LCD */
+        .lcd-station-name {
+            font-size: 16px;
+            font-weight: 700;
+            color: #ecfdf5;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin-top: 4px;
+        }
+
+        .lcd-station-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-family: var(--font-mono);
+            font-size: 11px;
+            color: #6ee7b7;
+            margin-top: 4px;
+            opacity: 0.9;
+        }
+
+        /* ==========================================================================
+           4. ANALOG-STYLE FM TUNER SCALE & SLIDER
+           ========================================================================== */
+        .tuner-scale-box {
+            background: #12151a;
+            border: 1px solid #2c323d;
+            border-radius: var(--radius-md);
+            padding: 10px 12px 14px;
+            position: relative;
+        }
+
+        .scale-ticks {
+            display: flex;
+            justify-content: space-between;
+            font-family: var(--font-mono);
+            font-size: 10px;
+            color: #9ca3af;
+            margin-bottom: 6px;
+            user-select: none;
+        }
+
+        .scale-track-wrapper {
+            position: relative;
+            height: 28px;
+            display: flex;
+            align-items: center;
+        }
+
+        /* Visual tick marks background */
+        .scale-ruler {
+            position: absolute;
+            left: 0;
+            right: 0;
+            height: 12px;
+            background-image: repeating-linear-gradient(
+                to right,
+                #4b5563 0px,
+                #4b5563 1px,
+                transparent 1px,
+                transparent 8px
+            );
+            pointer-events: none;
+            opacity: 0.6;
+        }
+
+        /* Station markers on dial */
+        .station-dots {
+            position: absolute;
+            left: 6px;
+            right: 6px;
+            height: 6px;
+            pointer-events: none;
+        }
+
+        .station-dot-mark {
+            position: absolute;
+            width: 5px;
+            height: 5px;
+            background: #10b981;
+            border-radius: 50%;
+            transform: translateX(-50%);
+            top: 0;
+            opacity: 0.75;
+        }
+
+        input[type="range"].fm-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            background: transparent;
+            position: relative;
+            z-index: 2;
+            cursor: pointer;
+        }
+
+        input[type="range"].fm-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 6px;
+            height: 26px;
+            background: var(--dial-needle);
+            border-radius: 2px;
+            box-shadow: 0 0 10px rgba(239, 68, 68, 0.9);
+            cursor: pointer;
+        }
+
+        input[type="range"].fm-slider::-moz-range-thumb {
+            width: 6px;
+            height: 26px;
+            background: var(--dial-needle);
+            border: none;
+            border-radius: 2px;
+            box-shadow: 0 0 10px rgba(239, 68, 68, 0.9);
+            cursor: pointer;
+        }
+
+        /* ==========================================================================
+           5. TRANSPORT CONTROLS & VOLUME
+           ========================================================================== */
+        .controls-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .btn-control {
+            background: var(--btn-bg);
+            color: var(--text-main);
+            border: 1px solid #3c4352;
+            border-radius: var(--radius-md);
+            height: 48px;
+            min-width: 48px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.15s;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+        }
+
+        .btn-control:active {
+            transform: scale(0.95);
+            background: var(--btn-active);
+        }
+
+        .btn-play {
+            flex: 1;
+            max-width: 140px;
+            height: 52px;
+            background: linear-gradient(145deg, #10b981, #047857);
+            border-color: #34d399;
+            color: #fff;
+            font-weight: 700;
+            font-size: 14px;
+            gap: 8px;
+            box-shadow: 0 6px 18px rgba(16, 185, 129, 0.35);
+        }
+
+        .btn-play.playing {
+            background: linear-gradient(145deg, #f59e0b, #b45309);
+            border-color: #fbbf24;
+            box-shadow: 0 6px 18px rgba(245, 158, 11, 0.35);
+        }
+
+        .btn-fav.active {
+            color: #fbbf24;
+            border-color: #fbbf24;
+            background: rgba(251, 191, 36, 0.12);
+        }
+
+        /* Volume Bar */
+        .volume-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(0, 0, 0, 0.2);
+            padding: 8px 12px;
+            border-radius: var(--radius-md);
+        }
+
+        .volume-slider {
+            flex: 1;
+            -webkit-appearance: none;
+            height: 5px;
+            background: #374151;
+            border-radius: 3px;
+            outline: none;
+        }
+
+        .volume-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: var(--accent-primary);
+            cursor: pointer;
+        }
+
+        /* ==========================================================================
+           6. TABS, SEARCH & STATION LIST (SORTED BY GPS DISTANCE)
+           ========================================================================== */
+        .tabs-nav {
+            display: flex;
+            gap: 6px;
+            border-bottom: 1px solid #2d333f;
+            padding-bottom: 8px;
+        }
+
+        .tab-btn {
+            flex: 1;
+            background: transparent;
+            color: var(--text-muted);
+            border: 1px solid transparent;
+            padding: 8px 6px;
+            border-radius: var(--radius-sm);
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .tab-btn.active {
+            background: #262b36;
+            color: var(--accent-primary);
+            border-color: #374151;
+        }
+
+        .search-bar {
+            display: flex;
+            gap: 6px;
+        }
+
+        .search-input {
+            flex: 1;
+            background: #14171d;
+            border: 1px solid #323846;
+            color: #fff;
+            padding: 9px 12px;
+            border-radius: var(--radius-sm);
+            font-size: 13px;
+            outline: none;
+        }
+
+        .search-input:focus {
+            border-color: var(--accent-primary);
+        }
+
+        .btn-api-sync {
+            background: #262b36;
+            color: #e5e7eb;
+            border: 1px solid #3c4352;
+            border-radius: var(--radius-sm);
+            padding: 0 12px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .btn-api-sync:hover {
+            border-color: var(--accent-primary);
+        }
+
+        /* Station List Container */
+        .station-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-height: 310px;
+            overflow-y: auto;
+            padding-right: 2px;
+        }
+
+        .station-list::-webkit-scrollbar {
+            width: 5px;
+        }
+
+        .station-list::-webkit-scrollbar-thumb {
+            background: #374151;
+            border-radius: 4px;
+        }
+
+        .station-card {
+            background: #1d212a;
+            border: 1px solid #2c323f;
+            border-radius: var(--radius-md);
+            padding: 10px 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .station-card:hover {
+            background: #242934;
+            border-color: #4b5563;
+        }
+
+        .station-card.active {
+            background: rgba(16, 185, 129, 0.12);
+            border-color: var(--accent-primary);
+        }
+
+        .st-freq-badge {
+            font-family: var(--font-mono);
+            font-weight: 800;
+            font-size: 13px;
+            color: var(--accent-primary);
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            padding: 6px 8px;
+            border-radius: var(--radius-sm);
+            min-width: 64px;
+            text-align: center;
+        }
+
+        .st-details {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .st-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #f3f4f6;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .st-sub {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-top: 2px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .dist-tag {
+            color: #34d399;
+            font-weight: 600;
+        }
+
+        .st-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn-mini {
+            background: transparent;
+            border: none;
+            color: #9ca3af;
+            padding: 6px;
+            cursor: pointer;
+            font-size: 15px;
+        }
+
+        .btn-mini.fav-on {
+            color: #fbbf24;
+        }
+
+        /* ==========================================================================
+           7. CUSTOM STREAM FORM & TOAST NOTIFICATION
+           ========================================================================== */
+        .custom-form {
+            display: none;
+            flex-direction: column;
+            gap: 10px;
+            background: #181b22;
+            padding: 12px;
+            border-radius: var(--radius-md);
+            border: 1px solid #2d333f;
+        }
+
+        .custom-form.visible {
+            display: flex;
+        }
+
+        .form-row {
+            display: flex;
+            gap: 8px;
+        }
+
+        .form-input {
+            width: 100%;
+            background: #111318;
+            border: 1px solid #374151;
+            color: #fff;
+            padding: 9px 10px;
+            border-radius: var(--radius-sm);
+            font-size: 13px;
+        }
+
+        .btn-submit {
+            background: var(--accent-primary);
+            color: #042f2e;
+            font-weight: 700;
+            border: none;
+            padding: 10px;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            font-size: 13px;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(80px);
+            background: #1f2937;
+            color: #f9fafb;
+            border: 1px solid #374151;
+            padding: 10px 16px;
+            border-radius: 24px;
+            font-size: 13px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.6);
+            opacity: 0;
+            transition: all 0.3s ease;
+            z-index: 100;
+            max-width: 90vw;
+            text-align: center;
+        }
+
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 24px 12px;
+            color: var(--text-muted);
+            font-size: 13px;
+        }
+    </style>
+</head>
+<body>
+
+    <main class="tuner-chassis">
+        <!-- HEADER & TOMBOL DETEKSI GPS -->
+        <header class="tuner-header">
+            <div class="brand-title">
+                <span class="brand-badge">GPS-FM</span>
+                <span class="brand-name">NUSANTARA TUNER</span>
+            </div>
+            <button id="btnDetectGps" class="btn-gps" title="Deteksi Lokasi GPS Terdekat">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                    <circle cx="12" cy="12" r="3"></circle>
+                    <path d="M12 2v3m0 14v3M2 12h3m14 0h3"></path>
+                </svg>
+                <span>Deteksi GPS Terdekat</span>
+            </button>
+        </header>
+
+        <!-- BARIS LOKASI AKTIF & FALLBACK PILIH KOTA MANUAL -->
+        <section class="location-bar">
+            <div class="location-info" id="locationDisplay">
+                Lokasi: <strong>Palembang / OKU Timur</strong> (Default)
+            </div>
+            <select id="cityFallbackSelect" class="city-select" aria-label="Pilih Kota Manual">
+                <option value="-2.9761,104.7754,Palembang / Sumsel">Palembang / Sumsel</option>
+                <option value="-4.1275,104.1856,OKU Timur / Baturaja">OKU Timur / Baturaja</option>
+                <option value="-6.2088,106.8456,Jakarta (Jabodetabek)">Jakarta</option>
+                <option value="-6.9175,107.6191,Bandung">Bandung</option>
+                <option value="-7.7956,110.3695,Yogyakarta">Yogyakarta</option>
+                <option value="-7.2575,112.7521,Surabaya">Surabaya</option>
+                <option value="3.5952,98.6722,Medan">Medan</option>
+                <option value="-5.1477,119.4327,Makassar">Makassar</option>
+                <option value="-8.6705,115.2126,Denpasar / Bali">Denpasar / Bali</option>
+                <option value="1.4927,103.7414,Johor Bahru (Malaysia)">Johor Bahru (MY)</option>
+                <option value="3.1390,101.6869,Kuala Lumpur (Malaysia)">Kuala Lumpur (MY)</option>
+            </select>
+        </section>
+
+        <!-- LAYAR LCD DIGITAL -->
+        <section class="lcd-screen">
+            <div class="lcd-top-row">
+                <div id="statusIndicator" class="status-pill">
+                    <span class="status-dot"></span>
+                    <span id="statusText">STANDBY</span>
+                </div>
+                <div class="lcd-badges">
+                    <span id="badgeGps" class="lcd-badge-item">GPS</span>
+                    <span id="badgeStereo" class="lcd-badge-item active">STEREO</span>
+                    <span class="lcd-badge-item active">AAC/MP3</span>
+                </div>
+            </div>
+
+            <div class="lcd-main-row">
+                <div class="freq-display">
+                    <span id="lcdFreq" class="freq-number">88.0</span>
+                    <span class="freq-unit">MHz</span>
+                </div>
+                <div id="equalizer" class="equalizer" aria-hidden="true">
+                    <div class="eq-bar"></div>
+                    <div class="eq-bar"></div>
+                    <div class="eq-bar"></div>
+                    <div class="eq-bar"></div>
+                    <div class="eq-bar"></div>
+                    <div class="eq-bar"></div>
+                </div>
+            </div>
+
+            <div id="lcdStationName" class="lcd-station-name">Pilih atau Putar Stasiun Terdekat</div>
+            <div class="lcd-station-meta">
+                <span id="lcdStationCity">Area: -</span>
+                <span id="lcdStationDist">Jarak: -- km</span>
+            </div>
+        </section>
+
+        <!-- DIAL / SLIDER TUNER FM (87.5 - 108.0 MHz) -->
+        <section class="tuner-scale-box">
+            <div class="scale-ticks">
+                <span>87.5</span>
+                <span>92.0</span>
+                <span>96.0</span>
+                <span>100.0</span>
+                <span>104.0</span>
+                <span>108.0</span>
+            </div>
+            <div class="scale-track-wrapper">
+                <div class="scale-ruler"></div>
+                <div id="stationDots" class="station-dots"></div>
+                <input type="range" id="fmDialSlider" class="fm-slider" min="87.5" max="108.0" step="0.1" value="88.0" aria-label="FM Frequency Dial">
+            </div>
+        </section>
+
+        <!-- TOMBOL KONTROL PEMUTAR (PREV, PLAY/PAUSE, NEXT, FAVORIT) -->
+        <section class="controls-row">
+            <button id="btnPrev" class="btn-control" title="Stasiun Sebelumnya (Lebih Dekat)">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/>
+                </svg>
+            </button>
+
+            <button id="btnPlayPause" class="btn-control btn-play" title="Putar / Jeda">
+                <svg id="iconPlay" width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M8 5v14l11-7z"/>
+                </svg>
+                <svg id="iconPause" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" style="display:none;">
+                    <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
+                </svg>
+                <span id="btnPlayLabel">PUTAR</span>
+            </button>
+
+            <button id="btnNext" class="btn-control" title="Stasiun Berikutnya (Lebih Jauh)">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/>
+                </svg>
+            </button>
+
+            <button id="btnToggleFavCurrent" class="btn-control btn-fav" title="Simpan ke Favorit">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/>
+                </svg>
+            </button>
+        </section>
+
+        <!-- KONTROL VOLUME -->
+        <section class="volume-row">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="#9ca3af">
+                <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/>
+            </svg>
+            <input type="range" id="volumeSlider" class="volume-slider" min="0" max="1" step="0.02" value="0.85" aria-label="Volume">
+            <span id="volumePercent" style="font-size:11px; color:#9ca3af; width:34px; text-align:right;">85%</span>
+        </section>
+
+        <!-- NAVIGASI TAB: TERDEKAT / FAVORIT / TAMBAH CUSTOM -->
+        <nav class="tabs-nav">
+            <button class="tab-btn active" data-tab="nearby">Terdekat (GPS)</button>
+            <button class="tab-btn" data-tab="favorites">Favorit (<span id="favCount">0</span>)</button>
+            <button class="tab-btn" data-tab="custom">+ URL Kustom</button>
+        </nav>
+
+        <!-- PENCARIAN & SINKRONISASI RADIO-BROWSER API -->
+        <div id="searchContainer" class="search-bar">
+            <input type="text" id="searchInput" class="search-input" placeholder="Cari stasiun, kota, atau genre...">
+            <button id="btnFetchOnline" class="btn-api-sync" title="Ambil stasiun sekitar dari Radio-Browser API">
+                Scan Online
+            </button>
+        </div>
+
+        <!-- FORM TAMBAH STREAMING KUSTOM -->
+        <form id="customStationForm" class="custom-form">
+            <input type="text" id="customName" class="form-input" placeholder="Nama Stasiun Radio (misal: Radio Lokal Saya)" required>
+            <div class="form-row">
+                <input type="text" id="customCity" class="form-input" placeholder="Kota / Area (misal: Belitang)" required>
+                <input type="number" id="customFreq" class="form-input" placeholder="FM (98.5)" step="0.1" min="87.5" max="108.0" value="99.5" style="max-width: 110px;">
+            </div>
+            <input type="url" id="customUrl" class="form-input" placeholder="URL Stream (https://.../stream.mp3 atau .aac)" required>
+            <button type="submit" class="btn-submit">Simpan & Tambahkan ke Tuner</button>
+        </form>
+
+        <!-- DAFTAR STASIUN RADIO -->
+        <section id="stationList" class="station-list"></section>
+    </main>
+
+    <!-- ELEMEN AUDIO HTML5 -->
+    <audio id="radioAudio" preload="none" crossorigin="anonymous"></audio>
+
+    <!-- NOTIFIKASI TOAST -->
+    <div id="toast" class="toast"></div>
+
+    <script>
+        /**
+         * ==========================================================================
+         * DATABASE BAWAAN STASIUN RADIO INDONESIA & REGIONAL MALAYSIA
+         * Dilengkapi koordinat GPS akurat untuk perhitungan jarak Haversine
+         * ==========================================================================
+         */
+        const BUILTIN_STATIONS = [
+            // Sumatera Selatan (Palembang & Sekitar OKU Timur)
+            {
+                id: "rri-palembang-pro1",
+                name: "RRI Pro 1 Palembang",
+                city: "Palembang, Sumsel",
+                country: "ID",
+                freq: 92.4,
+                lat: -2.9761,
+                lon: 104.7754,
+                url: "https://stream-node1.rri.co.id/streaming/21/9021/rripalembangpro1.mp3"
+            },
+            {
+                id: "rri-palembang-pro2",
+                name: "RRI Pro 2 Palembang",
+                city: "Palembang, Sumsel",
+                country: "ID",
+                freq: 91.6,
+                lat: -2.9810,
+                lon: 104.7620,
+                url: "https://stream-node1.rri.co.id/streaming/21/9021/rripalembangpro2.mp3"
+            },
+            {
+                id: "elbeha-palembang",
+                name: "Eljohn FM Palembang",
+                city: "Palembang, Sumsel",
+                country: "ID",
+                freq: 95.9,
+                lat: -2.9650,
+                lon: 104.7480,
+                url: "https://stream.radiojar.com/4ywdgup3bnzuv"
+            },
+            {
+                id: "rri-bandarlampung",
+                name: "RRI Pro 1 Bandar Lampung",
+                city: "Bandar Lampung",
+                country: "ID",
+                freq: 90.9,
+                lat: -5.4292,
+                lon: 105.2610,
+                url: "https://stream-node1.rri.co.id/streaming/18/9018/rribandarlampungpro1.mp3"
+            },
+            // Jabodetabek (Jakarta)
+            {
+                id: "prambors-jkt",
+                name: "Prambors FM Jakarta",
+                city: "Jakarta",
+                country: "ID",
+                freq: 102.2,
+                lat: -6.2297,
+                lon: 106.8095,
+                url: "https://22283.live.streamtheworld.com/PRAMBORS_FM.mp3"
+            },
+            {
+                id: "gen-fm-jkt",
+                name: "Gen 98.7 FM Jakarta",
+                city: "Jakarta",
+                country: "ID",
+                freq: 98.7,
+                lat: -6.2241,
+                lon: 106.8315,
+                url: "https://wz.mari.co.id:1936/web_genfm/genfm/playlist.m3u8"
+            },
+            {
+                id: "jak-fm",
+                name: "Jak 101 FM Jakarta",
+                city: "Jakarta",
+                country: "ID",
+                freq: 101.0,
+                lat: -6.2245,
+                lon: 106.8320,
+                url: "https://stream.radiojar.com/2357795232uv"
+            },
+            {
+                id: "rri-pro3-nasional",
+                name: "RRI Pro 3 Jaringan Berita Nasional",
+                city: "Jakarta Pusat",
+                country: "ID",
+                freq: 88.8,
+                lat: -6.1731,
+                lon: 106.8225,
+                url: "https://stream-node0.rri.co.id/streaming/14/9014/kbrn.mp3"
+            },
+            {
+                id: "elshinta-jkt",
+                name: "Radio Elshinta News & Talk",
+                city: "Jakarta Barat",
+                country: "ID",
+                freq: 90.0,
+                lat: -6.1912,
+                lon: 106.7689,
+                url: "https://stream-ssl.arenastreaming.com:8000/jakarta"
+            },
+            // Jawa Barat (Bandung)
+            {
+                id: "ard-bandung",
+                name: "Ardan 105.9 FM Bandung",
+                city: "Bandung, Jabar",
+                country: "ID",
+                freq: 105.9,
+                lat: -6.8932,
+                lon: 107.6048,
+                url: "https://n09.radiojar.com/4ywdgup3bnzuv"
+            },
+            {
+                id: "rri-bandung-pro1",
+                name: "RRI Pro 1 Bandung",
+                city: "Bandung, Jabar",
+                country: "ID",
+                freq: 97.6,
+                lat: -6.9005,
+                lon: 107.6186,
+                url: "https://stream-node0.rri.co.id/streaming/15/9015/rribandungpro1.mp3"
+            },
+            // Jawa Tengah & DIY (Yogyakarta & Semarang)
+            {
+                id: "swaragama-jogja",
+                name: "Swaragama 101.7 FM",
+                city: "Yogyakarta",
+                country: "ID",
+                freq: 101.7,
+                lat: -7.7707,
+                lon: 110.3778,
+                url: "https://stream.swaragama.com/swaragama"
+            },
+            {
+                id: "rri-jogja-pro1",
+                name: "RRI Pro 1 Yogyakarta",
+                city: "Yogyakarta",
+                country: "ID",
+                freq: 91.1,
+                lat: -7.7845,
+                lon: 110.3742,
+                url: "https://stream-node0.rri.co.id/streaming/17/9017/rriyogyakartapro1.mp3"
+            },
+            // Jawa Timur (Surabaya)
+            {
+                id: "suara-surabaya",
+                name: "Suara Surabaya FM",
+                city: "Surabaya, Jatim",
+                country: "ID",
+                freq: 100.0,
+                lat: -7.2892,
+                lon: 112.7344,
+                url: "https://c5.siar.us:8000/stream"
+            },
+            {
+                id: "rri-surabaya-pro1",
+                name: "RRI Pro 1 Surabaya",
+                city: "Surabaya, Jatim",
+                country: "ID",
+                freq: 99.2,
+                lat: -7.2625,
+                lon: 112.7481,
+                url: "https://stream-node0.rri.co.id/streaming/16/9016/rrisurabayapro1.mp3"
+            },
+            // Sumatera Utara (Medan)
+            {
+                id: "rri-medan-pro1",
+                name: "RRI Pro 1 Medan",
+                city: "Medan, Sumut",
+                country: "ID",
+                freq: 94.3,
+                lat: 3.5952,
+                lon: 98.6722,
+                url: "https://stream-node1.rri.co.id/streaming/23/9023/rrimedanpro1.mp3"
+            },
+            // Sulawesi Selatan (Makassar)
+            {
+                id: "rri-makassar-pro1",
+                name: "RRI Pro 1 Makassar",
+                city: "Makassar, Sulsel",
+                country: "ID",
+                freq: 94.4,
+                lat: -5.1477,
+                lon: 119.4327,
+                url: "https://stream-node0.rri.co.id/streaming/10/9010/rrimakassarpro1.mp3"
+            },
+            // Bali (Denpasar)
+            {
+                id: "rri-denpasar-pro1",
+                name: "RRI Pro 1 Denpasar",
+                city: "Denpasar, Bali",
+                country: "ID",
+                freq: 88.6,
+                lat: -8.6563,
+                lon: 115.2167,
+                url: "https://stream-node0.rri.co.id/streaming/13/9013/rridenpasarpro1.mp3"
+            },
+            // Regional Malaysia (Johor Bahru & Kuala Lumpur)
+            {
+                id: "johor-fm",
+                name: "RTM Johor FM",
+                city: "Johor Bahru, Malaysia",
+                country: "MY",
+                freq: 101.9,
+                lat: 1.4927,
+                lon: 103.7414,
+                url: "https://22243.live.streamtheworld.com/JOHOR_FMAAC.aac"
+            },
+            {
+                id: "era-fm-my",
+                name: "ERA FM Malaysia",
+                city: "Kuala Lumpur, Malaysia",
+                country: "MY",
+                freq: 103.3,
+                lat: 3.1390,
+                lon: 101.6869,
+                url: "https://22283.live.streamtheworld.com/ERA_FMAAC.aac"
+            },
+            {
+                id: "sinar-fm-my",
+                name: "SINAR FM Malaysia",
+                city: "Kuala Lumpur, Malaysia",
+                country: "MY",
+                freq: 96.7,
+                lat: 3.1412,
+                lon: 101.6865,
+                url: "https://22283.live.streamtheworld.com/SINAR_FMAAC.aac"
+            }
+        ];
+
+        /**
+         * ==========================================================================
+         * STATE APLIKASI
+         * ==========================================================================
+         */
+        const state = {
+            userLat: -2.9761, // Default Palembang / Sumsel
+            userLon: 104.7754,
+            locationName: "Palembang / Sumsel",
+            isGpsReal: false,
+            stations: [],
+            favorites: JSON.parse(localStorage.getItem("gps_radio_favs") || "[]"),
+            customStations: JSON.parse(localStorage.getItem("gps_radio_custom") || "[]"),
+            currentStation: null,
+            isPlaying: false,
+            activeTab: "nearby", // 'nearby' | 'favorites' | 'custom'
+            searchQuery: ""
+        };
+
+        // Referensi Elemen DOM
+        const audioEl = document.getElementById("radioAudio");
+        const btnDetectGps = document.getElementById("btnDetectGps");
+        const cityFallbackSelect = document.getElementById("cityFallbackSelect");
+        const locationDisplay = document.getElementById("locationDisplay");
+        const statusIndicator = document.getElementById("statusIndicator");
+        const statusText = document.getElementById("statusText");
+        const badgeGps = document.getElementById("badgeGps");
+        const lcdFreq = document.getElementById("lcdFreq");
+        const lcdStationName = document.getElementById("lcdStationName");
+        const lcdStationCity = document.getElementById("lcdStationCity");
+        const lcdStationDist = document.getElementById("lcdStationDist");
+        const equalizer = document.getElementById("equalizer");
+        const fmDialSlider = document.getElementById("fmDialSlider");
+        const stationDots = document.getElementById("stationDots");
+        const btnPrev = document.getElementById("btnPrev");
+        const btnNext = document.getElementById("btnNext");
+        const btnPlayPause = document.getElementById("btnPlayPause");
+        const btnPlayLabel = document.getElementById("btnPlayLabel");
+        const iconPlay = document.getElementById("iconPlay");
+        const iconPause = document.getElementById("iconPause");
+        const btnToggleFavCurrent = document.getElementById("btnToggleFavCurrent");
+        const volumeSlider = document.getElementById("volumeSlider");
+        const volumePercent = document.getElementById("volumePercent");
+        const stationListEl = document.getElementById("stationList");
+        const searchInput = document.getElementById("searchInput");
+        const searchContainer = document.getElementById("searchContainer");
+        const btnFetchOnline = document.getElementById("btnFetchOnline");
+        const customStationForm = document.getElementById("customStationForm");
+        const favCountEl = document.getElementById("favCount");
+        const toastEl = document.getElementById("toast");
+
+        /**
+         * ==========================================================================
+         * UTILITAS: RUMUS HAVERSINE (MENGHITUNG JARAK KM DARI KOORDINAT GPS)
+         * ==========================================================================
+         */
+        function calculateHaversineKm(lat1, lon1, lat2, lon2) {
+            if (lat2 == null || lon2 == null) return 9999;
+            const R = 6371; // Radius bumi dalam km
+            const dLat = (lat2 - lat1) * Math.PI / 180;
+            const dLon = (lon2 - lon1) * Math.PI / 180;
+            const a =
+                Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                Math.sin(dLon / 2) * Math.sin(dLon / 2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+            return R * c;
+        }
+
+        function formatDistance(km) {
+            if (km >= 9000) return "Online Global";
+            if (km < 1) return `${Math.round(km * 1000)} m`;
+            if (km < 100) return `${km.toFixed(1)} km`;
+            return `${Math.round(km)} km`;
+        }
+
+        function showToast(msg) {
+            toastEl.textContent = msg;
+            toastEl.classList.add("show");
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => {
+                toastEl.classList.remove("show");
+            }, 3200);
+        }
+
+        /**
+         * ==========================================================================
+         * MANAJEMEN DATA STASIUN & PENGURUTAN BERDASARKAN JARAK GPS TERDEKAT
+         * ==========================================================================
+         */
+        function rebuildStationList(extraOnlineStations = []) {
+            // Gabungkan stasiun bawaan, stasiun kustom pengguna, dan hasil API online
+            const mergedMap = new Map();
+
+            [...BUILTIN_STATIONS, ...state.customStations, ...extraOnlineStations].forEach(st => {
+                mergedMap.set(st.id, {
+                    ...st,
+                    distanceKm: calculateHaversineKm(state.userLat, state.userLon, st.lat, st.lon)
+                });
+            });
+
+            // Urutkan otomatis dari jarak GPS terdekat ke terjauh
+            state.stations = Array.from(mergedMap.values()).sort((a, b) => a.distanceKm - b.distanceKm);
+
+            renderDialMarkers();
+            renderStationList();
+            updateFavCount();
+
+            // Jika belum ada stasiun terpilih, pilih yang paling dekat
+            if (!state.currentStation && state.stations.length > 0) {
+                selectStation(state.stations[0], false);
+            } else if (state.currentStation) {
+                // Perbarui kalkulasi jarak untuk stasiun aktif
+                const updated = state.stations.find(s => s.id === state.currentStation.id);
+                if (updated) {
+                    state.currentStation = updated;
+                    lcdStationDist.textContent = `Jarak: ${formatDistance(updated.distanceKm)}`;
+                }
+            }
+        }
+
+        /**
+         * ==========================================================================
+         * DETEKSI GPS OTOMATIS & FALLBACK KOTA MANUAL
+         * ==========================================================================
+         */
+        function detectUserGps() {
+            if (!("geolocation" in navigator)) {
+                showToast("Perangkat tidak mendukung GPS. Gunakan pilihan kota manual.");
+                return;
+            }
+
+            btnDetectGps.classList.add("loading");
+            showToast("Mencari koordinat satelit GPS...");
+
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    btnDetectGps.classList.remove("loading");
+                    state.userLat = position.coords.latitude;
+                    state.userLon = position.coords.longitude;
+                    state.isGpsReal = true;
+                    state.locationName = `${state.userLat.toFixed(4)}, ${state.userLon.toFixed(4)}`;
+
+                    badgeGps.classList.add("active");
+                    locationDisplay.innerHTML = `GPS Aktif: <strong>${state.locationName}</strong>`;
+                    showToast("Lokasi GPS ditemukan! Mengurutkan radio terdekat...");
+
+                    rebuildStationList();
+                    // Otomatis scan stasiun sekitar dari Radio-Browser API
+                    fetchNearbyStationsFromApi(true);
+                },
+                (error) => {
+                    btnDetectGps.classList.remove("loading");
+                    badgeGps.classList.remove("active");
+                    let reason = "Izin GPS ditolak atau sinyal lemah.";
+                    if (error.code === error.TIMEOUT) reason = "Waktu pencarian GPS habis.";
+                    showToast(`${reason} Gunakan pilihan kota manual.`);
+                },
+                {
+                    enableHighAccuracy: true,
+                    timeout: 10000,
+                    maximumAge: 60000
+                }
+            );
+        }
+
+        cityFallbackSelect.addEventListener("change", (e) => {
+            const [latStr, lonStr, cityName] = e.target.value.split(",");
+            state.userLat = parseFloat(latStr);
+            state.userLon = parseFloat(lonStr);
+            state.isGpsReal = false;
+            state.locationName = cityName;
+
+            badgeGps.classList.remove("active");
+            locationDisplay.innerHTML = `Area Manual: <strong>${cityName}</strong>`;
+            rebuildStationList();
+            showToast(`Area diatur ke ${cityName}`);
+        });
+
+        /**
+         * ==========================================================================
+         * INTEGRASI PUBLIK RADIO-BROWSER API (BERDASARKAN KOORDINAT / NEGARA)
+         * ==========================================================================
+         */
+        async function fetchNearbyStationsFromApi(silent = false) {
+            if (!silent) showToast("Memindai server Radio-Browser terdekat...");
+            btnFetchOnline.textContent = "Memindai...";
+            btnFetchOnline.disabled = true;
+
+            try {
+                // Tentukan kode negara terdekat (Malaysia jika sekitar Johor/KL, selain itu Indonesia)
+                const isMalaysiaArea = (state.userLat > 1.0 && state.userLat < 7.0 && state.userLon > 99.5 && state.userLon < 105.0);
+                const countryCode = isMalaysiaArea ? "MY" : "ID";
+
+                const apiUrl = `https://de1.api.radio-browser.info/json/stations/bycountrycodeexact/${countryCode}?limit=35&order=clickcount&reverse=true&hidebroken=true`;
+                const response = await fetch(apiUrl);
+                if (!response.ok) throw new Error("Gagal terhubung ke API");
+
+                const data = await response.json();
+                const onlineStations = data
+                    .filter(item => item.url_resolved && item.url_resolved.startsWith("https://"))
+                    .map((item, idx) => {
+                        // Jika API tidak menyertakan geo_lat, beri estimasi koordinat ibukota negara + variasi kecil
+                        const fallbackLat = isMalaysiaArea ? 3.1390 : -6.2088;
+                        const fallbackLon = isMalaysiaArea ? 101.6869 : 106.8456;
+                        const lat = item.geo_lat ? parseFloat(item.geo_lat) : fallbackLat;
+                        const lon = item.geo_long ? parseFloat(item.geo_long) : fallbackLon;
+
+                        // Simulasi frekuensi FM dari hash nama stasiun (87.5 - 108.0)
+                        const simFreq = +(87.5 + ((idx * 1.7 + item.name.length * 0.3) % 20.4)).toFixed(1);
+
+                        return {
+                            id: `rb-${item.stationuuid}`,
+                            name: item.name.trim(),
+                            city: item.state ? `${item.state}, ${countryCode}` : (countryCode === "MY" ? "Malaysia" : "Indonesia"),
+                            country: countryCode,
+                            freq: simFreq,
+                            lat: lat,
+                            lon: lon,
+                            url: item.url_resolved
+                        };
+                    });
+
+                rebuildStationList(onlineStations);
+                if (!silent) showToast(`Berhasil memuat ${onlineStations.length} stasiun online!`);
+            } catch (err) {
+                if (!silent) showToast("Mode Offline/Fallback: Menampilkan daftar stasiun bawaan.");
+            } finally {
+                btnFetchOnline.textContent = "Scan Online";
+                btnFetchOnline.disabled = false;
+            }
+        }
+
+        /**
+         * ==========================================================================
+         * KONTROL AUDIO & PEMUTAR TUNER
+         * ==========================================================================
+         */
+        function setStatus(type, text) {
+            statusIndicator.className = "status-pill";
+            if (type === "live") statusIndicator.classList.add("status-live");
+            if (type === "buffering") statusIndicator.classList.add("status-buffering");
+            if (type === "error") statusIndicator.classList.add("status-error");
+            statusText.textContent = text;
+        }
+
+        function updatePlayButtonUI(playing) {
+            state.isPlaying = playing;
+            if (playing) {
+                btnPlayPause.classList.add("playing");
+                btnPlayLabel.textContent = "JEDA";
+                iconPlay.style.display = "none";
+                iconPause.style.display = "block";
+                equalizer.classList.add("playing");
+            } else {
+                btnPlayPause.classList.remove("playing");
+                btnPlayLabel.textContent = "PUTAR";
+                iconPlay.style.display = "block";
+                iconPause.style.display = "none";
+                equalizer.classList.remove("playing");
+            }
+        }
+
+        function selectStation(station, autoPlay = true) {
+            if (!station) return;
+            state.currentStation = station;
+
+            // Update layar LCD & posisi jarum FM dial
+            lcdFreq.textContent = station.freq.toFixed(1);
+            fmDialSlider.value = station.freq;
+            lcdStationName.textContent = station.name;
+            lcdStationCity.textContent = `Area: ${station.city}`;
+            lcdStationDist.textContent = `Jarak: ${formatDistance(station.distanceKm)}`;
+
+            updateCurrentFavButtonUI();
+            renderStationList();
+
+            if (autoPlay) {
+                playCurrentStation();
+            }
+        }
+
+        function playCurrentStation() {
+            if (!state.currentStation) return;
+            setStatus("buffering", "BUFFERING...");
+            updatePlayButtonUI(true);
+
+            audioEl.src = state.currentStation.url;
+            audioEl.load();
+            const playPromise = audioEl.play();
+
+            if (playPromise !== undefined) {
+                playPromise.catch(() => {
+                    setStatus("error", "STREAM OFFLINE");
+                    updatePlayButtonUI(false);
+                    showToast("Gagal memutar stream ini. Coba stasiun lain.");
+                });
+            }
+        }
+
+        function pauseStation() {
+            audioEl.pause();
+            audioEl.removeAttribute("src");
+            audioEl.load();
+            setStatus("standby", "STANDBY");
+            updatePlayButtonUI(false);
+        }
+
+        // Event Listener Elemen Audio HTML5
+        audioEl.addEventListener("waiting", () => setStatus("buffering", "BUFFERING..."));
+        audioEl.addEventListener("playing", () => setStatus("live", "LIVE ON AIR"));
+        audioEl.addEventListener("error", () => {
+            if (state.isPlaying) {
+                setStatus("error", "STREAM ERROR");
+                updatePlayButtonUI(false);
+                showToast("Koneksi stream terputus atau tidak didukung.");
+            }
+        });
+
+        btnPlayPause.addEventListener("click", () => {
+            if (state.isPlaying) {
+                pauseStation();
+            } else {
+                if (!state.currentStation && state.stations.length > 0) {
+                    selectStation(state.stations[0], true);
+                } else {
+                    playCurrentStation();
+                }
+            }
+        });
+
+        // Tombol Next / Prev berdasarkan urutan jarak GPS terdekat
+        btnPrev.addEventListener("click", () => {
+            if (state.stations.length === 0) return;
+            const idx = state.stations.findIndex(s => s.id === state.currentStation?.id);
+            const prevIdx = idx <= 0 ? state.stations.length - 1 : idx - 1;
+            selectStation(state.stations[prevIdx], true);
+        });
+
+        btnNext.addEventListener("click", () => {
+            if (state.stations.length === 0) return;
+            const idx = state.stations.findIndex(s => s.id === state.currentStation?.id);
+            const nextIdx = (idx + 1) % state.stations.length;
+            selectStation(state.stations[nextIdx], true);
+        });
+
+        // Dial / Slider FM Interaktif (87.5 - 108.0 MHz)
+        fmDialSlider.addEventListener("input", (e) => {
+            const val = parseFloat(e.target.value);
+            lcdFreq.textContent = val.toFixed(1);
+
+            // Cari stasiun dengan frekuensi terdekat (toleransi <= 0.3 MHz)
+            let closest = null;
+            let minDiff = 0.35;
+            for (const st of state.stations) {
+                const diff = Math.abs(st.freq - val);
+                if (diff < minDiff) {
+                    minDiff = diff;
+                    closest = st;
+                }
+            }
+
+            if (closest) {
+                lcdStationName.textContent = closest.name;
+                lcdStationCity.textContent = `Area: ${closest.city}`;
+                lcdStationDist.textContent = `Jarak: ${formatDistance(closest.distanceKm)}`;
+            } else {
+                lcdStationName.textContent = "--- Frekuensi Kosong ---";
+                lcdStationCity.textContent = "Geser dial ke titik hijau";
+                lcdStationDist.textContent = "Jarak: -- km";
+            }
+        });
+
+        fmDialSlider.addEventListener("change", (e) => {
+            const val = parseFloat(e.target.value);
+            let closest = null;
+            let minDiff = 0.4;
+            for (const st of state.stations) {
+                const diff = Math.abs(st.freq - val);
+                if (diff < minDiff) {
+                    minDiff = diff;
+                    closest = st;
+                }
+            }
+            if (closest) {
+                selectStation(closest, true);
+            }
+        });
+
+        // Kontrol Volume
+        audioEl.volume = parseFloat(volumeSlider.value);
+        volumeSlider.addEventListener("input", (e) => {
+            const v = parseFloat(e.target.value);
+            audioEl.volume = v;
+            volumePercent.textContent = `${Math.round(v * 100)}%`;
+        });
+
+        /**
+         * ==========================================================================
+         * FAVORIT & STASIUN KUSTOM (LOCALSTORAGE)
+         * ==========================================================================
+         */
+        function toggleFavorite(stationId) {
+            const idx = state.favorites.indexOf(stationId);
+            if (idx === -1) {
+                state.favorites.push(stationId);
+                showToast("Ditambahkan ke Favorit");
+            } else {
+                state.favorites.splice(idx, 1);
+                showToast("Dihapus dari Favorit");
+            }
+            localStorage.setItem("gps_radio_favs", JSON.stringify(state.favorites));
+            updateFavCount();
+            updateCurrentFavButtonUI();
+            renderStationList();
+        }
+
+        function updateFavCount() {
+            favCountEl.textContent = state.favorites.length;
+        }
+
+        function updateCurrentFavButtonUI() {
+            if (!state.currentStation) return;
+            const isFav = state.favorites.includes(state.currentStation.id);
+            btnToggleFavCurrent.classList.toggle("active", isFav);
+        }
+
+        btnToggleFavCurrent.addEventListener("click", () => {
+            if (state.currentStation) {
+                toggleFavorite(state.currentStation.id);
+            }
+        });
+
+        customStationForm.addEventListener("submit", (e) => {
+            e.preventDefault();
+            const name = document.getElementById("customName").value.trim();
+            const city = document.getElementById("customCity").value.trim();
+            const freq = parseFloat(document.getElementById("customFreq").value) || 99.5;
+            const url = document.getElementById("customUrl").value.trim();
+
+            if (!name || !url) return;
+
+            const newStation = {
+                id: `custom-${Date.now()}`,
+                name: name,
+                city: `${city} (Kustom)`,
+                country: "CUSTOM",
+                freq: Math.min(108.0, Math.max(87.5, freq)),
+                lat: state.userLat, // Asumsikan di area pengguna saat ini
+                lon: state.userLon,
+                url: url
+            };
+
+            state.customStations.push(newStation);
+            localStorage.setItem("gps_radio_custom", JSON.stringify(state.customStations));
+
+            customStationForm.reset();
+            document.getElementById("customFreq").value = "99.5";
+            rebuildStationList();
+            switchTab("nearby");
+            selectStation(newStation, true);
+            showToast(`Stasiun "${name}" berhasil ditambahkan!`);
+        });
+
+        /**
+         * ==========================================================================
+         * RENDERING TAMPILAN DIAL & DAFTAR STASIUN
+         * ==========================================================================
+         */
+        function renderDialMarkers() {
+            stationDots.innerHTML = "";
+            state.stations.forEach(st => {
+                const pct = ((st.freq - 87.5) / (108.0 - 87.5)) * 100;
+                if (pct >= 0 && pct <= 100) {
+                    const dot = document.createElement("span");
+                    dot.className = "station-dot-mark";
+                    dot.style.left = `${pct}%`;
+                    stationDots.appendChild(dot);
+                }
+            });
+        }
+
+        function renderStationList() {
+            let list = state.stations;
+
+            if (state.activeTab === "favorites") {
+                list = list.filter(st => state.favorites.includes(st.id));
+            }
+
+            if (state.searchQuery) {
+                const q = state.searchQuery.toLowerCase();
+                list = list.filter(st =>
+                    st.name.toLowerCase().includes(q) ||
+                    st.city.toLowerCase().includes(q) ||
+                    st.freq.toString().includes(q)
+                );
+            }
+
+            if (list.length === 0) {
+                stationListEl.innerHTML = `<div class="empty-state">Tidak ada stasiun ditemukan pada kategori ini.</div>`;
+                return;
+            }
+
+            stationListEl.innerHTML = list.map(st => {
+                const isCurrent = state.currentStation && state.currentStation.id === st.id;
+                const isFav = state.favorites.includes(st.id);
+
+                return `
+                    <div class="station-card ${isCurrent ? "active" : ""}" data-id="${st.id}">
+                        <div class="st-freq-badge">${st.freq.toFixed(1)}</div>
+                        <div class="st-details">
+                            <div class="st-title">${escapeHtml(st.name)}</div>
+                            <div class="st-sub">
+                                <span>${escapeHtml(st.city)}</span>
+                                <span>•</span>
+                                <span class="dist-tag">${formatDistance(st.distanceKm)}</span>
+                            </div>
+                        </div>
+                        <div class="st-actions">
+                            <button class="btn-mini ${isFav ? "fav-on" : ""}" data-fav-id="${st.id}" title="Favorit">
+                                ★
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+
+            // Pasang event listener untuk klik kartu stasiun dan tombol favorit
+            stationListEl.querySelectorAll(".station-card").forEach(card => {
+                card.addEventListener("click", (e) => {
+                    if (e.target.closest("[data-fav-id]")) return;
+                    const id = card.getAttribute("data-id");
+                    const st = state.stations.find(s => s.id === id);
+                    if (st) selectStation(st, true);
+                });
+            });
+
+            stationListEl.querySelectorAll("[data-fav-id]").forEach(btn => {
+                btn.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    toggleFavorite(btn.getAttribute("data-fav-id"));
+                });
+            });
+        }
+
+        function escapeHtml(str) {
+            const div = document.createElement("div");
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        // Navigasi Tab
+        function switchTab(tabName) {
+            state.activeTab = tabName;
+            document.querySelectorAll(".tab-btn").forEach(btn => {
+                btn.classList.toggle("active", btn.getAttribute("data-tab") === tabName);
+            });
+
+            if (tabName === "custom") {
+                customStationForm.classList.add("visible");
+                searchContainer.style.display = "none";
+                stationListEl.style.display = "none";
+            } else {
+                customStationForm.classList.remove("visible");
+                searchContainer.style.display = "flex";
+                stationListEl.style.display = "flex";
+                renderStationList();
+            }
+        }
+
+        document.querySelectorAll(".tab-btn").forEach(btn => {
+            btn.addEventListener("click", () => switchTab(btn.getAttribute("data-tab")));
+        });
+
+        searchInput.addEventListener("input", (e) => {
+            state.searchQuery = e.target.value.trim();
+            renderStationList();
+        });
+
+        btnDetectGps.addEventListener("click", detectUserGps);
+        btnFetchOnline.addEventListener("click", () => fetchNearbyStationsFromApi(false));
+
+        /**
+         * ==========================================================================
+         * INISIALISASI SAAT HALAMAN DIMUAT
+         * ==========================================================================
+         */
+        window.addEventListener("DOMContentLoaded", () => {
+            rebuildStationList();
+            // Coba deteksi GPS otomatis saat pertama dibuka
+            detectUserGps();
+        });
+    </script>
+</body>
+</html>
